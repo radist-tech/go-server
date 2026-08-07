@@ -34,7 +34,7 @@ type requestCapture struct {
 
 func (rc *requestCapture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rc.method = r.Method
-	rc.path = r.URL.Path
+	rc.path = r.URL.EscapedPath()
 	rc.headers = r.Header.Clone()
 	if r.Body != nil {
 		rc.body, _ = io.ReadAll(r.Body)
@@ -234,6 +234,42 @@ func TestCreateP2PConnection_MalformedResponse(t *testing.T) {
 	_, err := client.CreateP2PConnection(context.Background(), nil)
 	if err == nil {
 		t.Fatal("expected error for malformed response, got nil")
+	}
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("error type = %T, want *APIError", err)
+	}
+}
+
+func TestCreateP2PConnection_InvalidAccessControl(t *testing.T) {
+	handler := jsonHandler(t, http.StatusOK, map[string]any{
+		"callId":        "call_123",
+		"callTokens":    []string{"tok_a", "tok_b"},
+		"accessControl": "PUBLIC",
+	})
+	client, _ := newTestClient(t, handler)
+
+	_, err := client.CreateP2PConnection(context.Background(), nil)
+	if err == nil {
+		t.Fatal("expected error for invalid accessControl, got nil")
+	}
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("error type = %T, want *APIError", err)
+	}
+}
+
+func TestCreateP2PConnection_EmptyAccessControl(t *testing.T) {
+	handler := jsonHandler(t, http.StatusOK, map[string]any{
+		"callId":        "call_123",
+		"callTokens":    []string{"tok_a", "tok_b"},
+		"accessControl": "",
+	})
+	client, _ := newTestClient(t, handler)
+
+	_, err := client.CreateP2PConnection(context.Background(), nil)
+	if err == nil {
+		t.Fatal("expected error for empty accessControl, got nil")
 	}
 	var apiErr *APIError
 	if !errors.As(err, &apiErr) {

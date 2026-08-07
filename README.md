@@ -69,6 +69,43 @@ tok, err := client.MintConnectionToken(ctx, radist.MintConnectionTokenOptions{
 })
 ```
 
+### Persistent Spaces
+
+Spaces are reusable meeting rooms with a stable join URL, unlike P2P calls
+and SFU rooms which are created fresh each time.
+
+```go
+space, err := client.CreateSpace(ctx, radist.CreateSpaceOptions{
+    Name:       "Team Standup",
+    AccessType: radist.SpaceAccessPublic,
+})
+if err != nil {
+    log.Fatal(err)
+}
+
+fmt.Println(space.Space.ID, space.ParticipantURL, space.HostToken)
+
+spaces, err := client.ListSpaces(ctx, nil)
+if err != nil {
+    log.Fatal(err)
+}
+for _, s := range spaces {
+    fmt.Println(s.ID, s.Slug, s.ParticipantURL)
+}
+```
+
+`SpaceCreated.HostToken` and `SpaceCreated.ParticipantURL` are ready to hand
+to the host and to participants respectively; use `RotateSpaceHostToken` to
+invalidate and reissue the host token later.
+
+```go
+tok, err := client.RotateSpaceHostToken(ctx, space.Space.ID, nil)
+if err != nil {
+    log.Fatal(err)
+}
+fmt.Println(tok.HostURL, tok.HostToken)
+```
+
 ## Error handling
 
 API errors implement the `error` interface and can be inspected as `*radist.APIError`:
